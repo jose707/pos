@@ -1,0 +1,202 @@
+-- =============================================
+-- BASE DE DATOS POS
+-- =============================================
+CREATE DATABASE IF NOT EXISTS pos_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE pos_db;
+
+-- =============================================
+-- TABLA: usuarios (cajeros y administradores)
+-- =============================================
+CREATE TABLE usuarios (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    usuario VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,  -- bcrypt desde PHP
+    rol ENUM('admin', 'cajero') DEFAULT 'cajero',
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =============================================
+-- TABLA: categorias
+-- =============================================
+CREATE TABLE categorias (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    activo BOOLEAN DEFAULT TRUE
+);
+
+-- =============================================
+-- TABLA: productos
+-- =============================================
+CREATE TABLE productos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    codigo VARCHAR(50) UNIQUE NOT NULL,
+    nombre VARCHAR(200) NOT NULL,
+    descripcion TEXT,
+    categoria_id INT,
+    precio_compra DECIMAL(10,2),
+    precio_venta DECIMAL(10,2) NOT NULL,
+    stock INT DEFAULT 0,
+    stock_minimo INT DEFAULT 5,
+    imagen VARCHAR(255),
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (categoria_id) REFERENCES categorias(id)
+);
+
+-- =============================================
+-- TABLA: ventas
+-- Cliente sin cuenta: solo nombre y celular opcional
+-- =============================================
+CREATE TABLE ventas (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    folio VARCHAR(30) UNIQUE NOT NULL,       -- generado desde PHP
+    usuario_id INT NOT NULL,
+    cliente_nombre VARCHAR(100),             -- solo para ser llamado
+    cliente_celular VARCHAR(20),             -- opcional
+    subtotal DECIMAL(10,2) NOT NULL,
+    descuento DECIMAL(10,2) DEFAULT 0,       -- agregado
+    total DECIMAL(10,2) NOT NULL,
+    metodo_pago ENUM('efectivo', 'tarjeta', 'transferencia', 'mixto') DEFAULT 'efectivo',
+    monto_recibido DECIMAL(10,2),            -- para calcular cambio
+    cambio DECIMAL(10,2),                    -- vuelto al cliente
+    estado ENUM('completada', 'cancelada', 'pendiente') DEFAULT 'completada',
+    notas TEXT,                              -- observaciones opcionales
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =============================================
+-- TABLA: venta_detalles
+-- =============================================
+CREATE TABLE venta_detalles (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    venta_id INT NOT NULL,
+    producto_id INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    descuento_item DECIMAL(10,2) DEFAULT 0,  -- descuento por línea
+    subtotal DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (venta_id) REFERENCES ventas(id) ON DELETE CASCADE,
+    FOREIGN KEY (producto_id) REFERENCES productos(id)
+);
+
+-- =============================================
+-- TABLA: movimientos_stock
+-- =============================================
+CREATE TABLE movimientos_stock (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    producto_id INT NOT NULL,
+    tipo ENUM('entrada', 'salida', 'ajuste') NOT NULL,
+    cantidad INT NOT NULL,
+    stock_anterior INT NOT NULL,             -- para auditoría
+    stock_nuevo INT NOT NULL,                -- para auditoría
+    motivo VARCHAR(255),
+    usuario_id INT,
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =============================================
+-- ÍNDICES para rendimiento
+-- =============================================
+ALTER TABLE ventas ADD INDEX idx_fecha (fecha);
+ALTER TABLE ventas ADD INDEX idx_estado (estado);
+ALTER TABLE productos ADD INDEX idx_nombre (nombre);
+ALTER TABLE productos ADD INDEX idx_codigo (codigo);
+ALTER TABLE movimientos_stock ADD INDEX idx_producto_fecha (producto_id, fecha);
+
+-- =============================================
+-- DATOS INICIALES
+-- =============================================
+
+-- Usuarios (passwords generados con bcrypt desde PHP)
+-- admin123 y cajero123 hasheados con password_hash()
+INSERT INTO usuarios (nombre, usuario, password, rol) VALUES 
+('Administrador', 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin'),
+('Cajero Juan',   'cajero1', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'cajero');
+
+-- Categorías
+INSERT INTO categorias (nombre, descripcion) VALUES
+('Electrónicos', 'Productos electrónicos y gadgets'),
+('Ropa', 'Prendas de vestir'),
+('Alimentos', 'Productos alimenticios'),
+('Hogar', 'Artículos para el hogar');
+
+-- Productos de ejemplo
+INSERT INTO productos (codigo, nombre, precio_compra, precio_venta, stock, stock_minimo, categoria_id) VALUES
+('001', 'Laptop HP',              500.00, 750.00,  10, 2,  1),
+('002', 'Mouse USB',               15.00,  25.00,  50, 5,  1),
+('003', 'Camiseta Polo',           12.00,  25.00, 100, 10, 2),
+('004', 'Arroz 1kg',                3.00,   5.00, 200, 20, 3),
+('005', 'Sartén Antiadherente',    20.00,  45.00,  30, 5,  4);
+
+-- =============================================
+-- TABLA: cajas (las cajas físicas del negocio)
+-- =============================================
+CREATE TABLE cajas (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,       -- ej: "Caja 1", "Caja Principal"
+    descripcion TEXT,
+    activo BOOLEAN DEFAULT TRUE
+);
+
+-- =============================================
+-- TABLA: turnos_caja (cada apertura/cierre)
+-- Un turno = desde que el cajero abre hasta que cierra
+-- =============================================
+CREATE TABLE turnos_caja (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    caja_id INT NOT NULL,
+    usuario_id INT NOT NULL,            -- cajero responsable
+    monto_apertura DECIMAL(10,2) NOT NULL,   -- dinero declarado al abrir
+    monto_cierre_esperado DECIMAL(10,2),     -- calculado por el sistema
+    monto_cierre_real DECIMAL(10,2),         -- contado físicamente por el cajero
+    diferencia DECIMAL(10,2),               -- real - esperado (puede ser negativo)
+    estado ENUM('abierto', 'cerrado') DEFAULT 'abierto',
+    observaciones TEXT,                      -- notas del cajero o admin
+    fecha_apertura TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_cierre TIMESTAMP NULL,
+    FOREIGN KEY (caja_id) REFERENCES cajas(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =============================================
+-- TABLA: movimientos_caja
+-- Registra TODO lo que entra o sale de la caja
+-- más allá de las ventas normales
+-- =============================================
+CREATE TABLE movimientos_caja (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    turno_id INT NOT NULL,
+    tipo ENUM(
+        'venta',         -- ingreso por venta normal
+        'devolucion',    -- egreso por devolución al cliente
+        'ingreso_extra', -- ej: el dueño mete dinero a la caja
+        'retiro',        -- ej: el admin retira dinero durante el turno
+        'gasto'          -- ej: se pagó algo con dinero de la caja
+    ) NOT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    descripcion VARCHAR(255),
+    venta_id INT NULL,              -- FK solo si el movimiento es una venta
+    usuario_id INT NOT NULL,        -- quién registró el movimiento
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (turno_id) REFERENCES turnos_caja(id),
+    FOREIGN KEY (venta_id) REFERENCES ventas(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =============================================
+-- Relacionar ventas con el turno de caja
+-- =============================================
+ALTER TABLE ventas ADD COLUMN turno_id INT NULL;
+ALTER TABLE ventas ADD FOREIGN KEY (turno_id) REFERENCES turnos_caja(id);
+
+-- Índices
+ALTER TABLE turnos_caja ADD INDEX idx_estado (estado);
+ALTER TABLE turnos_caja ADD INDEX idx_usuario (usuario_id);
+ALTER TABLE movimientos_caja ADD INDEX idx_turno (turno_id);
+ALTER TABLE movimientos_caja ADD INDEX idx_fecha (fecha);

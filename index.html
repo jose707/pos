@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>POS System</title>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <h1>¡Sistema POS Funcionando!</h1>
+    <p>XAMPP está corriendo correctamente</p>
+    <button onclick="testAPI()">Probar API</button>
+    <div id="resultado"></div>
+
+    <script>
+        function testAPI() {
+            fetch('/pos/api/test.php')
+                .then(res => res.text())
+                .then(data => {
+                    document.getElementById('resultado').innerHTML = data;
+                });
+        }
+    </script>
+</body>
+</html>

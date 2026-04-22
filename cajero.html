@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PapasFast — Dashboard Cajero</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ─── DARK MODE (default) ─── */
+  :root {
+    --orange: #FF6B00;
+    --orange-light: #FF8C35;
+    --orange-dark: #CC5500;
+    --orange-glow: rgba(255,107,0,0.12);
+    --bg: #0A0A0B;
+    --bg2: #111113;
+    --bg3: #18181C;
+    --bg4: #222228;
+    --text: #F0EEE8;
+    --text-muted: #5A5A65;
+    --text-secondary: #8A8A95;
+    --green: #22C55E;
+    --red: #EF4444;
+    --yellow: #F59E0B;
+    --blue: #3B82F6;
+    --border: rgba(255,255,255,0.06);
+    --border-accent: rgba(255,107,0,0.25);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.5);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+    --topbar-h: 52px;
+    --statusbar-h: 26px;
+  }
+
+  /* ─── LIGHT MODE ─── */
+  html.light {
+    --orange: #E85D00;
+    --orange-light: #FF7520;
+    --orange-dark: #C04D00;
+    --orange-glow: rgba(232,93,0,0.08);
+    --bg: #F5F3EF;
+    --bg2: #FAFAF8;
+    --bg3: #EFEDE8;
+    --bg4: #E5E2DC;
+    --text: #1A1917;
+    --text-muted: #9E9A93;
+    --text-secondary: #6B6760;
+    --green: #16A34A;
+    --red: #DC2626;
+    --yellow: #D97706;
+    --blue: #2563EB;
+    --border: rgba(0,0,0,0.07);
+    --border-accent: rgba(232,93,0,0.2);
+    --shadow: 0 1px 8px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 100;
+    transition: background 0.25s;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    color: var(--orange);
+    letter-spacing: -0.3px;
+  }
+
+  .logo span { color: var(--text); }
+
+  .divider-v {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+  }
+
+  .cajero-badge {
+    background: var(--orange-glow);
+    color: var(--orange);
+    border: 1px solid var(--border-accent);
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+  }
+
+  .topbar-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    background: var(--bg3);
+    padding: 3px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { background: var(--bg2); color: var(--text); box-shadow: var(--shadow); }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .clock {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+  }
+
+  .shift-info {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  .shift-info strong { color: var(--text); font-size: 11.5px; }
+
+  .alert-btn {
+    position: relative;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.18s;
+  }
+
+  .alert-btn:hover { border-color: var(--border-accent); color: var(--text); }
+
+  /* Theme toggle */
+  .theme-toggle {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+
+  .theme-toggle:hover { border-color: var(--border-accent); color: var(--orange); }
+
+  .badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    background: var(--red);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 700;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; width: 100%; }
+  .screen.active { display: flex; }
+
+  /* ════════════════════════════
+     SCREEN: PEDIDOS
+  ════════════════════════════ */
+  #screen-pedidos {
+    gap: 0;
+  }
+
+  /* Cola de pedidos */
+  .cola-panel {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background 0.25s;
+  }
+
+  .panel-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .panel-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.4); }
+  }
+
+  .count-badge {
+    background: var(--bg4);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 20px;
+  }
+
+  .cola-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .cola-list::-webkit-scrollbar { width: 3px; }
+  .cola-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .pedido-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pedido-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 10px 0 0 10px;
+  }
+
+  .pedido-card.estado-nuevo::before { background: var(--blue); }
+  .pedido-card.estado-proceso::before { background: var(--yellow); }
+  .pedido-card.estado-listo::before { background: var(--green); }
+
+  .pedido-card:hover { border-color: var(--border-accent); }
+  .pedido-card.selected { border-color: var(--border-accent); background: var(--bg4); }
+
+  .pedido-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+
+  .pedido-num {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .pedido-mesa {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .pedido-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .pedido-items-preview {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pedido-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pedido-total {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--orange);
+  }
+
+  .estado-chip {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 9px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .chip-nuevo { background: rgba(59,130,246,0.12); color: var(--blue); }
+  .chip-proceso { background: rgba(245,158,11,0.12); color: var(--yellow); }
+  .chip-listo { background: rgba(34,197,94,0.12); color: var(--green); }
+
+  .cola-footer {
+    padding: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-print-all {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-print-all:hover { border-color: var(--border-accent); color: var(--orange); }
+
+  /* Detalle pedido */
+  .detalle-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .detalle-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    transition: background 0.25s;
+  }
+
+  .detalle-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .detalle-num {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 22px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .detalle-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .detalle-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn {
+    border: none;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .btn-outline:hover { border-color: var(--border-accent); color: var(--text); }
+
+  .btn-orange {
+    background: var(--orange);
+    color: #fff;
+  }
+
+  .btn-orange:hover { background: var(--orange-light); }
+
+  .btn-green {
+    background: var(--green);
+    color: #fff;
+  }
+
+  .btn-green:hover { opacity: 0.85; }
+
+  .btn-red {
+    background: transparent;
+    border: 1px solid rgba(239,68,68,0.3);
+    color: var(--red);
+  }
+
+  .btn-red:hover { background: rgba(239,68,68,0.08); }
+
+  .detalle-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .detalle-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px;
+  }
+
+  .detalle-items::-webkit-scrollbar { width: 3px; }
+  .detalle-items::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .items-table th {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 10px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .items-table td {
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .item-name {
+    font-weight: 500;
+  }
+
+  .item-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .item-qty {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--orange);
+    text-align: center;
+  }
+
+  .item-price {
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text-secondary);
+  }
+
+  .item-subtotal {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 13px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* Resumen pago */
+  .pago-panel {
+    width: 240px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+    transition: background 0.25s;
+  }
+
+  .pago-title {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .pago-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .pago-row.total {
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 2px;
+  }
+
+  .pago-row.total span:last-child { color: var(--orange); }
+
+  .metodo-grupo { display: flex; flex-direction: column; gap: 5px; }
+
+  .metodo-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.18s;
+  }
+
+  .metodo-btn:hover, .metodo-btn.active {
+    border-color: var(--border-accent);
+    color: var(--orange);
+    background: var(--orange-glow);
+  }
+
+  .vuelto-box {
+    background: rgba(34,197,94,0.07);
+    border: 1px solid rgba(34,197,94,0.2);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+  }
+
+  .vuelto-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--green);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .vuelto-amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 20px;
+    color: var(--green);
+  }
+
+  .recibido-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 16px;
+    width: 100%;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+
+  .recibido-input:focus { border-color: var(--border-accent); }
+
+  .recibido-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .pago-spacer { flex: 1; }
+
+  .btn-cobrar {
+    background: var(--orange);
+    border: none;
+    color: #fff;
+    padding: 13px;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.18s;
+  }
+
+  .btn-cobrar:hover { background: var(--orange-light); transform: translateY(-1px); }
+  .btn-cobrar:active { transform: translateY(0); }
+
+  /* ════════════════════════════
+     SCREEN: REPORTES
+  ════════════════════════════ */
+  #screen-reportes {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .reportes-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.18s, background 0.25s;
+  }
+
+  .stat-card:hover { border-color: var(--border-accent); }
+
+  .stat-icon {
+    font-size: 18px;
+    margin-bottom: 10px;
+    opacity: 0.7;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+
+  .stat-sub.up { color: var(--green); }
+  .stat-sub.down { color: var(--red); }
+
+  .reportes-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .report-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: background 0.25s;
+  }
+
+  .report-card-title {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+
+  .bar-label {
+    font-size: 12px;
+    width: 110px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--bg4);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--orange);
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+    opacity: 0.8;
+  }
+
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-secondary);
+    width: 35px;
+    text-align: right;
+  }
+
+  .hora-item {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 80px;
+    padding-top: 8px;
+  }
+
+  .hora-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .hora-bar {
+    width: 100%;
+    background: var(--orange);
+    border-radius: 2px 2px 0 0;
+    min-height: 3px;
+    transition: height 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+    opacity: 0.7;
+  }
+
+  .hora-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .metodos-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .metodo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 11px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    border-left: 2px solid transparent;
+  }
+
+  .metodo-row.efectivo { border-left-color: var(--green); }
+  .metodo-row.qr { border-left-color: var(--blue); }
+  .metodo-row.tarjeta { border-left-color: var(--yellow); }
+
+  .metodo-info { display: flex; align-items: center; gap: 8px; }
+  .metodo-ico { font-size: 14px; }
+  .metodo-nombre { font-size: 12px; font-weight: 500; }
+  .metodo-monto {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .metodo-pct { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted); margin-left: 6px; }
+
+  .report-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-report {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s;
+  }
+
+  .btn-report:hover { border-color: var(--border-accent); color: var(--text); }
+
+  .btn-report.primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .btn-report.primary:hover { background: var(--orange-light); }
+
+  /* ════════════════════════════
+     SCREEN: ARQUEO
+  ════════════════════════════ */
+  #screen-arqueo {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .arqueo-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .arqueo-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--text);
+  }
+
+  .arqueo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .billete-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.18s, background 0.25s;
+  }
+
+  .billete-card:hover { border-color: var(--border-accent); }
+
+  .billete-icon {
+    width: 40px;
+    height: 24px;
+    background: linear-gradient(135deg, #1a4a16, #2d7a22);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    color: #a8d5a0;
+    flex-shrink: 0;
+  }
+
+  .billete-icon.moneda {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8a6300, #c9920a);
+    color: #fff3c4;
+    font-size: 8px;
+  }
+
+  .billete-info { flex: 1; }
+
+  .billete-denom {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .billete-qty-wrap { display: flex; align-items: center; gap: 7px; }
+
+  .billete-qty-btn {
+    background: var(--bg4);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s;
+  }
+
+  .billete-qty-btn:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+  .billete-qty {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 16px;
+    width: 28px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .billete-subtotal {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .arqueo-resumen {
+    background: var(--bg2);
+    border: 1px solid var(--border-accent);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    transition: background 0.25s;
+  }
+
+  .arq-item { text-align: center; }
+
+  .arq-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+
+  .arq-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--orange);
+  }
+
+  .arq-value.green { color: var(--green); }
+  .arq-value.red { color: var(--red); }
+
+  .diferencia-nota {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ════════════════════════════
+     SCREEN: FICHA / COLA
+  ════════════════════════════ */
+  #screen-fichas {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .fichas-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ficha-preview {
+    background: #fff;
+    color: #111;
+    border-radius: var(--radius);
+    padding: 18px;
+    width: 200px;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e5e5e5;
+  }
+
+  .ficha-header-print {
+    text-align: center;
+    margin-bottom: 10px;
+    border-bottom: 1px dashed #ccc;
+    padding-bottom: 8px;
+  }
+
+  .ficha-logo-print {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--orange);
+  }
+
+  .ficha-num-print {
+    font-size: 44px;
+    font-weight: 900;
+    text-align: center;
+    color: #111;
+    line-height: 1;
+    margin: 8px 0;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .ficha-items-print {
+    border-top: 1px dashed #ccc;
+    padding-top: 8px;
+    margin-top: 4px;
+    line-height: 1.8;
+  }
+
+  .ficha-item-line {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .ficha-total-print {
+    border-top: 1px dashed #ccc;
+    margin-top: 6px;
+    padding-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .ficha-footer-print {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 10px;
+    color: #666;
+    border-top: 1px dashed #ccc;
+    padding-top: 8px;
+  }
+
+  .cola-visual-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+
+  .cola-num-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+  }
+
+  .cola-num-card:hover { border-color: var(--border-accent); }
+  .cola-num-card.impresa { border-color: var(--green); }
+  .cola-num-card.llamada { border-color: var(--yellow); background: rgba(245,158,11,0.05); }
+
+  .cola-num {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 28px;
+    color: var(--orange);
+    line-height: 1;
+  }
+
+  .cola-num-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .cola-num-card.impresa .cola-num-status { color: var(--green); }
+  .cola-num-card.llamada .cola-num-status { color: var(--yellow); }
+
+  .llamar-btn {
+    position: absolute;
+    top: 5px; right: 5px;
+    background: transparent;
+    border: none;
+    font-size: 11px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+
+  .cola-num-card:hover .llamar-btn { opacity: 1; }
+
+  /* ═══ MODALS ═══ */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 360px;
+    max-width: 95vw;
+    box-shadow: var(--shadow-lg);
+    animation: modalIn 0.2s ease;
+    transition: background 0.25s;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    margin-bottom: 18px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .modal-title .modal-icon { color: var(--orange); }
+
+  .modal-body { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+
+  .modal-field label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .modal-field input, .modal-field select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+
+  .modal-field input:focus, .modal-field select:focus { border-color: var(--border-accent); }
+
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Notification toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(70px);
+    opacity: 0;
+    transition: all 0.25s cubic-bezier(0.25,0.46,0.45,0.94);
+    max-width: 280px;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .toast-icon { font-size: 15px; }
+
+  /* ════ ESTADOS VACÍOS ════ */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    gap: 10px;
+  }
+
+  .empty-state-icon { font-size: 40px; opacity: 0.2; }
+  .empty-state-text { font-size: 13px; }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+  /* ═══ STATUS BAR ═══ */
+  .statusbar {
+    height: var(--statusbar-h);
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+    transition: background 0.25s;
+  }
+
+  .status-item {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+  }
+
+  .numerador-btn {
+    background: var(--orange);
+    border: none;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s;
+  }
+
+  .numerador-btn:hover { background: var(--orange-light); transform: translateY(-1px); }
+
+  .fichas-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .fichas-main { flex: 1; }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Filtro periodos */
+  .periodo-tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .periodo-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 4px 11px;
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .periodo-tab.active {
+    background: var(--bg2);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+
+  /* ── TICKET PRINT STYLES ── */
+  @media print {
+    body > *:not(.print-area) { display: none !important; }
+    .print-area { display: block !important; background: white; color: black; }
+  }
+
+  .print-area { display: none; }
+
+</style>
+<script src="https://unpkg.com/feather-icons/dist/feather.min.js"></script>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo"><i data-feather="chef-hat"></i> Papa<span>Fast</span></div>
+    <div class="divider-v"></div>
+    <div class="cajero-badge"><i data-feather="user"></i> Cajero</div>
+  </div>
+
+  <div class="topbar-center">
+    <button class="nav-btn active" onclick="showScreen('pedidos', this)"><i data-feather="clipboard"></i> Pedidos</button>
+    <button class="nav-btn" onclick="showScreen('fichas', this)"><i data-feather="ticket"></i> Fichas</button>
+    <button class="nav-btn" onclick="showScreen('reportes', this)"><i data-feather="bar-chart"></i> Reportes</button>
+    <button class="nav-btn" onclick="showScreen('arqueo', this)"><i data-feather="dollar-sign"></i> Arqueo</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="shift-info">
+      <div><strong>Ana Vargas</strong></div>
+      <div>Turno: 08:00 – 16:00</div>
+    </div>
+    <div class="divider-v"></div>
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="alert-btn" onclick="openModal('modal-notas')" title="Notas"><i data-feather="edit"></i></button>
+    <button class="alert-btn" title="Nuevos pedidos"><i data-feather="bell"></i><span class="badge" id="notif-badge">3</span></button>
+    <button class="btn btn-outline" onclick="openModal('modal-turno')" style="font-size:11px;padding:6px 10px;"><i data-feather="pause"></i> Turno</button>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Cambiar modo"><i data-feather="moon"></i></button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ═══════════════════════ PEDIDOS ═══════════════════════ -->
+  <div class="screen active" id="screen-pedidos">
+
+    <!-- Cola -->
+    <div class="cola-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="dot"></div>
+          Cola de pedidos
+        </div>
+        <div class="count-badge" id="cola-count">5</div>
+      </div>
+
+      <div class="cola-list" id="cola-list">
+        <!-- generado por JS -->
+      </div>
+
+      <div class="cola-footer">
+        <button class="btn-print-all" onclick="printAllTickets()"><i data-feather="printer"></i> Imprimir todas las fichas</button>
+      </div>
+    </div>
+
+    <!-- Detalle -->
+    <div class="detalle-panel">
+      <div class="detalle-header">
+        <div class="detalle-title-group">
+          <div class="detalle-num" id="det-num">#042</div>
+          <div class="detalle-sub" id="det-sub">
+            Mesa 03 · 3 ítems<br>
+            <span style="color:var(--text-muted)">Recibido: hace 2 min</span>
+          </div>
+        </div>
+        <div class="detalle-actions">
+          <button class="btn btn-outline" onclick="printTicket()"><i data-feather="printer"></i> Imprimir ficha</button>
+          <button class="btn btn-outline" onclick="markListo()"><i data-feather="check"></i> Marcar listo</button>
+          <button class="btn btn-red" onclick="cancelarPedido()"><i data-feather="x"></i> Cancelar</button>
+        </div>
+      </div>
+
+      <div class="detalle-body">
+        <!-- Tabla ítems -->
+        <div class="detalle-items">
+          <table class="items-table" id="det-table">
+            <thead>
+              <tr>
+                <th style="width:40%">Producto</th>
+                <th style="width:10%;text-align:center">Cant.</th>
+                <th style="width:20%;text-align:right">P. Unit.</th>
+                <th style="width:20%;text-align:right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="det-tbody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Panel pago -->
+        <div class="pago-panel">
+          <div class="pago-title"><i data-feather="credit-card"></i> Cobro</div>
+
+          <div class="pago-row"><span>Subtotal</span><span id="pay-sub">Bs. 0.00</span></div>
+          <div class="pago-row"><span>Desc.</span><span id="pay-desc" style="color:var(--green)">— Bs. 0.00</span></div>
+          <div class="pago-row total">
+            <span>TOTAL</span>
+            <span id="pay-total">Bs. 0.00</span>
+          </div>
+
+          <div>
+            <div class="pago-title" style="margin-bottom:8px">Método</div>
+            <div class="metodo-grupo">
+              <button class="metodo-btn active" id="met-efectivo" onclick="setMetodo('efectivo')"><i data-feather="coins"></i> Efectivo</button>
+              <button class="metodo-btn" id="met-qr" onclick="setMetodo('qr')"><i data-feather="smartphone"></i> QR / Transfer.</button>
+              <button class="metodo-btn" id="met-tarjeta" onclick="setMetodo('tarjeta')"><i data-feather="credit-card"></i> Tarjeta</button>
+            </div>
+          </div>
+
+          <div id="efectivo-section">
+            <div class="recibido-label">Monto recibido</div>
+            <input class="recibido-input" type="number" id="recibido-input" placeholder="0.00" oninput="calcVuelto()">
+            <div class="vuelto-box" style="margin-top:10px">
+              <div class="vuelto-label">Vuelto</div>
+              <div class="vuelto-amount" id="vuelto-display">Bs. 0.00</div>
+            </div>
+          </div>
+
+          <div class="pago-spacer"></div>
+
+          <button class="btn-cobrar" onclick="procesarCobro()">⚡ Cobrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ FICHAS ═══════════════════════ -->
+  <div class="screen" id="screen-fichas">
+    <div class="fichas-header-row">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px">
+          <i data-feather="ticket"></i> Gestión de Fichas
+        </div>
+        <div style="font-size:13px;color:var(--text-muted)">
+          Turno actual · <span style="color:var(--orange)" id="turno-fecha">Hoy</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="numerador-btn" onclick="emitirFicha()"><i data-feather="plus"></i> Emitir ficha manual</button>
+        <button class="btn btn-outline" onclick="resetNumerador()"><i data-feather="refresh-ccw"></i> Resetear numerador</button>
+        <button class="btn btn-outline" onclick="printAllTickets()"><i data-feather="printer"></i> Imprimir cola</button>
+      </div>
+    </div>
+
+    <div class="fichas-layout">
+      <!-- Preview ticket -->
+      <div>
+        <div class="section-title" style="margin-bottom:10px">Vista previa de ficha</div>
+        <div class="ficha-preview" id="ficha-preview">
+          <div class="ficha-header-print">
+            <div class="ficha-logo-print"><i data-feather="chef-hat"></i> PapasFast</div>
+            <div style="font-size:10px;color:#666;margin-top:2px">Av. Montes 123 · La Paz</div>
+            <div style="font-size:10px;color:#666" id="fp-fecha">Hoy 10:30</div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Tu número</div>
+          <div class="ficha-num-print" id="fp-num">042</div>
+          <div class="ficha-items-print" id="fp-items">
+            <div class="ficha-item-line"><span>1x Salchipapa Md.</span><span>Bs.22</span></div>
+            <div class="ficha-item-line"><span>2x Refresco</span><span>Bs.10</span></div>
+          </div>
+          <div class="ficha-total-print">
+            <span>TOTAL</span>
+            <span id="fp-total">Bs. 32.00</span>
+          </div>
+          <div class="ficha-footer-print">
+            ¡Gracias por tu preferencia!<br>
+            Conserva tu ficha
+          </div>
+        </div>
+      </div>
+
+      <!-- Cola visual -->
+      <div class="fichas-main">
+        <div class="section-title">
+          <span>Cola activa (<span id="cola-total">5</span> pedidos)</span>
+          <div style="display:flex;gap:8px;font-size:11px">
+            <span style="color:var(--green)">● Impresa</span>
+            <span style="color:var(--yellow)">● Llamada</span>
+            <span style="color:var(--text-muted)">● Pendiente</span>
+          </div>
+        </div>
+        <div class="cola-visual-grid" id="cola-visual-grid">
+          <!-- generado por JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ REPORTES ═══════════════════════ -->
+  <div class="screen" id="screen-reportes">
+
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px">
+        <i data-feather="bar-chart"></i> Reportes de Venta
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="periodo-tabs">
+          <button class="periodo-tab active" onclick="setPeriodo('dia',this)">Hoy</button>
+          <button class="periodo-tab" onclick="setPeriodo('semana',this)">Semana</button>
+          <button class="periodo-tab" onclick="setPeriodo('mes',this)">Mes</button>
+        </div>
+        <div class="report-actions">
+          <button class="btn-report" onclick="exportCSV()"><i data-feather="download"></i> Exportar CSV</button>
+          <button class="btn-report primary" onclick="printReporte()"><i data-feather="printer"></i> Imprimir reporte</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="reportes-grid" id="kpi-grid">
+      <!-- generado por JS -->
+    </div>
+
+    <!-- Charts row -->
+    <div class="reportes-row">
+      <!-- Productos más vendidos -->
+      <div class="report-card">
+        <div class="report-card-title">
+          <i data-feather="chef-hat"></i> Productos más vendidos
+          <span style="font-size:11px;font-weight:400;letter-spacing:0">Top 6</span>
+        </div>
+        <div id="bar-productos"></div>
+      </div>
+
+      <!-- Ventas por hora -->
+      <div class="report-card">
+        <div class="report-card-title">
+          ⏱ Ventas por hora
+          <span style="font-size:11px;font-weight:400;letter-spacing:0">Pico: 12:00 – 14:00</span>
+        </div>
+        <div class="hora-item" id="chart-horas"></div>
+      </div>
+    </div>
+
+    <!-- Métodos de pago -->
+    <div class="report-card">
+      <div class="report-card-title"><i data-feather="credit-card"></i> Métodos de pago</div>
+      <div class="metodos-list" id="metodos-list"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════ ARQUEO ═══════════════════════ -->
+  <div class="screen" id="screen-arqueo">
+    <div class="arqueo-header-row">
+      <div class="arqueo-title"><i data-feather="dollar-sign"></i> Arqueo de Caja</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="openModal('modal-fondo')"><i data-feather="plus"></i> Fondo inicial</button>
+        <button class="btn btn-orange" onclick="cerrarArqueo()"><i data-feather="lock"></i> Cerrar caja</button>
+        <button class="btn btn-outline" onclick="printArqueo()"><i data-feather="printer"></i> Imprimir arqueo</button>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="arqueo-resumen">
+      <div class="arq-item">
+        <div class="arq-label">Fondo inicial</div>
+        <div class="arq-value" id="arq-fondo">Bs. 500</div>
+      </div>
+      <div class="arq-item">
+        <div class="arq-label">Total ventas</div>
+        <div class="arq-value green" id="arq-ventas">Bs. 1,284</div>
+      </div>
+      <div class="arq-item">
+        <div class="arq-label">Esperado en caja</div>
+        <div class="arq-value" id="arq-esperado">Bs. 1,784</div>
+      </div>
+      <div class="arq-item">
+        <div class="arq-label">Contado físico</div>
+        <div class="arq-value" id="arq-contado">Bs. 0</div>
+        <div class="diferencia-nota" id="arq-dif-label">Diferencia: <span id="arq-dif">—</span></div>
+      </div>
+    </div>
+
+    <!-- Conteo billetes -->
+    <div class="section-title">
+      Conteo de billetes y monedas
+      <button class="btn btn-outline" onclick="clearArqueo()" style="font-size:11px;padding:4px 10px"><i data-feather="refresh-ccw"></i> Limpiar</button>
+    </div>
+
+    <div class="arqueo-grid" id="arqueo-billetes">
+      <!-- generado por JS -->
+    </div>
+
+    <!-- Ingresos / egresos extras -->
+    <div class="reportes-row">
+      <div class="report-card">
+        <div class="report-card-title">
+          ➕ Ingresos extra
+          <button class="btn btn-outline" onclick="addMovimiento('ingreso')" style="font-size:11px;padding:4px 10px">+ Agregar</button>
+        </div>
+        <div id="lista-ingresos" style="display:flex;flex-direction:column;gap:8px;max-height:140px;overflow-y:auto"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">
+          ➖ Egresos / Gastos
+          <button class="btn btn-outline" onclick="addMovimiento('egreso')" style="font-size:11px;padding:4px 10px">+ Agregar</button>
+        </div>
+        <div id="lista-egresos" style="display:flex;flex-direction:column;gap:8px;max-height:140px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-item"><div class="status-dot" style="background:var(--green)"></div> Sistema en línea</div>
+  <div class="status-item"><div class="status-dot" style="background:var(--green)"></div> Impresora OK</div>
+  <div class="status-item">Turno: <strong style="color:var(--text);margin-left:3px">08:00 – 16:00</strong></div>
+  <div class="status-item">Cajero: <strong style="color:var(--orange);margin-left:3px">Ana Vargas</strong></div>
+  <div style="margin-left:auto" class="status-item" id="sb-pedidos">Pedidos hoy: <strong style="color:var(--orange);margin-left:3px">34</strong></div>
+</div>
+
+<!-- ═══ MODAL TURNO ═══ -->
+<div class="modal-overlay" id="modal-turno">
+  <div class="modal">
+    <div class="modal-title"><span class="modal-icon">⏸</span> Pausar / Cerrar turno</div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--text-muted)">¿Qué acción deseas realizar?</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-turno')">Cancelar</button>
+      <button class="btn btn-orange" onclick="closeModal('modal-turno');showToast('<i data-feather=\"coffee\"></i> Turno pausado')">Pausa breve</button>
+      <button class="btn btn-red" onclick="closeModal('modal-turno');showToast('<i data-feather=\"lock\"></i> Sesión cerrada')">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL NOTAS ═══ -->
+<div class="modal-overlay" id="modal-notas">
+  <div class="modal">
+    <div class="modal-title"><span class="modal-icon"><i data-feather="edit"></i></span> Notas del turno</div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label>Nota rápida</label>
+        <textarea id="nota-text" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;width:100%;height:80px;font-family:'DM Sans',sans-serif;font-size:13px;resize:none;outline:none" placeholder="Ej: Sin cambio de 200, falla impresora..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-notas')">Cancelar</button>
+      <button class="btn btn-orange" onclick="closeModal('modal-notas');showToast('✅ Nota guardada')">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL FONDO ═══ -->
+<div class="modal-overlay" id="modal-fondo">
+  <div class="modal">
+    <div class="modal-title"><span class="modal-icon"><i data-feather="coins"></i></span> Registrar fondo inicial</div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label>Monto de fondo (Bs.)</label>
+        <input type="number" id="fondo-input" placeholder="500.00">
+      </div>
+      <div class="modal-field">
+        <label>Responsable entrega</label>
+        <input type="text" placeholder="Nombre del supervisor">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-fondo')">Cancelar</button>
+      <button class="btn btn-orange" onclick="saveFondo()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL MOVIMIENTO ═══ -->
+<div class="modal-overlay" id="modal-movimiento">
+  <div class="modal">
+    <div class="modal-title"><span class="modal-icon" id="mov-icon">➕</span> <span id="mov-title">Agregar movimiento</span></div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label>Descripción</label>
+        <input type="text" id="mov-desc" placeholder="Ej: Venta de bebida extra">
+      </div>
+      <div class="modal-field">
+        <label>Monto (Bs.)</label>
+        <input type="number" id="mov-monto" placeholder="0.00">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-movimiento')">Cancelar</button>
+      <button class="btn btn-orange" onclick="saveMovimiento()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL COBRO ÉXITO ═══ -->
+<div class="modal-overlay" id="modal-cobro-ok">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:56px;margin-bottom:12px">✅</div>
+    <div class="modal-title" style="justify-content:center">Cobro exitoso</div>
+    <div id="cobro-ok-info" style="color:var(--text-muted);font-size:14px;margin-bottom:20px"></div>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="btn btn-outline" onclick="closeModal('modal-cobro-ok')"><i data-feather="x"></i> Cerrar</button>
+      <button class="btn btn-orange" onclick="printAndClose()"><i data-feather="printer"></i> Imprimir comprobante</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toast-icon">✅</span>
+  <span id="toast-msg">Acción realizada</span>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const MENU = [
+  { nombre: 'Porción de Papas Pequeña', precio: 15, categoria: 'papas' },
+  { nombre: 'Porción de Papas Mediana', precio: 22, categoria: 'papas' },
+  { nombre: 'Porción de Papas Grande', precio: 30, categoria: 'papas' },
+  { nombre: 'Salchipapa Pequeña', precio: 20, categoria: 'salchipapa' },
+  { nombre: 'Salchipapa Mediana', precio: 28, categoria: 'salchipapa' },
+  { nombre: 'Salchipapa Grande', precio: 38, categoria: 'salchipapa' },
+  { nombre: 'Salchipollo', precio: 32, categoria: 'salchipollo' },
+  { nombre: 'Salchipollo Especial', precio: 40, categoria: 'salchipollo' },
+  { nombre: 'Refresco 350ml', precio: 5, categoria: 'bebida' },
+  { nombre: 'Refresco 500ml', precio: 8, categoria: 'bebida' },
+  { nombre: 'Agua Mineral', precio: 4, categoria: 'bebida' },
+];
+
+const DENOMINACIONES = [
+  { valor: 200, tipo: 'billete' },
+  { valor: 100, tipo: 'billete' },
+  { valor: 50,  tipo: 'billete' },
+  { valor: 20,  tipo: 'billete' },
+  { valor: 10,  tipo: 'billete' },
+  { valor: 5,   tipo: 'billete' },
+  { valor: 2,   tipo: 'moneda' },
+  { valor: 1,   tipo: 'moneda' },
+  { valor: 0.50,tipo: 'moneda' },
+];
+
+let arqueoQtys = {};
+DENOMINACIONES.forEach(d => arqueoQtys[d.valor] = 0);
+
+let pedidoActual = null;
+let movTipo = 'ingreso';
+let ingresos = [];
+let egresos  = [];
+let fondoInicial = 500;
+
+// Pedidos demo
+let pedidos = [
+  { id: 42, mesa: 'Mesa 03', estado: 'nuevo', hora: '10:28', items: [
+    { nombre: 'Salchipapa Mediana', qty: 2, precio: 28 },
+    { nombre: 'Refresco 350ml', qty: 2, precio: 5 },
+  ]},
+  { id: 43, mesa: 'Mesa 01', estado: 'proceso', hora: '10:31', items: [
+    { nombre: 'Salchipollo', qty: 1, precio: 32 },
+    { nombre: 'Porción de Papas Grande', qty: 1, precio: 30 },
+    { nombre: 'Agua Mineral', qty: 2, precio: 4 },
+  ]},
+  { id: 44, mesa: 'Mesa 05', estado: 'listo', hora: '10:33', items: [
+    { nombre: 'Salchipapa Pequeña', qty: 3, precio: 20 },
+    { nombre: 'Refresco 500ml', qty: 3, precio: 8 },
+  ]},
+  { id: 45, mesa: 'Mesa 02', estado: 'nuevo', hora: '10:35', items: [
+    { nombre: 'Porción de Papas Pequeña', qty: 2, precio: 15 },
+  ]},
+  { id: 46, mesa: 'Mesa 07', estado: 'proceso', hora: '10:37', items: [
+    { nombre: 'Salchipollo Especial', qty: 2, precio: 40 },
+    { nombre: 'Refresco 350ml', qty: 4, precio: 5 },
+  ]},
+];
+
+
+
+// ══════════════════════════════════════════
+//  RELOJ
+// ══════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('es-BO', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  document.getElementById('fp-fecha').textContent =
+    now.toLocaleDateString('es-BO', { day:'2-digit', month:'short' }) + ' ' +
+    now.toLocaleTimeString('es-BO', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('turno-fecha').textContent =
+    now.toLocaleDateString('es-BO', { weekday:'long', day:'2-digit', month:'long' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ══════════════════════════════════════════
+//  NAVEGACIÓN
+// ══════════════════════════════════════════
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').innerHTML = msg;
+  feather.replace();
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════
+//  COLA PEDIDOS
+// ══════════════════════════════════════════
+function totalPedido(p) {
+  return p.items.reduce((s, i) => s + i.qty * i.precio, 0);
+}
+
+function renderCola() {
+  const list = document.getElementById('cola-list');
+  list.innerHTML = '';
+  document.getElementById('cola-count').textContent = pedidos.length;
+
+  pedidos.forEach(p => {
+    const total = totalPedido(p);
+    const div = document.createElement('div');
+    div.className = `pedido-card estado-${p.estado}${pedidoActual && pedidoActual.id === p.id ? ' selected' : ''}`;
+    div.innerHTML = `
+      <div class="pedido-top">
+        <div class="pedido-num">#${p.id}</div>
+        <div class="pedido-time">${p.hora}</div>
+      </div>
+      <div class="pedido-mesa">${p.mesa}</div>
+      <div class="pedido-items-preview">${p.items.map(i => i.qty + 'x ' + i.nombre).join(' · ')}</div>
+      <div class="pedido-bottom">
+        <div class="pedido-total">Bs. ${total.toFixed(2)}</div>
+        <div class="estado-chip chip-${p.estado}">${p.estado}</div>
+      </div>
+    `;
+    div.onclick = () => selPedido(p);
+    list.appendChild(div);
+  });
+}
+
+function selPedido(p) {
+  pedidoActual = p;
+  renderCola();
+
+  const total = totalPedido(p);
+  document.getElementById('det-num').textContent = '#' + p.id;
+  document.getElementById('det-sub').innerHTML =
+    `${p.mesa} · ${p.items.length} ítem(s)<br><span style="color:var(--text-muted)">Estado: <b style="color:var(--orange)">${p.estado}</b></span>`;
+
+  const tbody = document.getElementById('det-tbody');
+  tbody.innerHTML = '';
+  p.items.forEach(item => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="item-name">${item.nombre}</div></td>
+      <td class="item-qty">${item.qty}</td>
+      <td class="item-price">Bs. ${item.precio.toFixed(2)}</td>
+      <td class="item-subtotal">Bs. ${(item.qty*item.precio).toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('pay-sub').textContent = `Bs. ${total.toFixed(2)}`;
+  document.getElementById('pay-desc').textContent = `— Bs. 0.00`;
+  document.getElementById('pay-total').textContent = `Bs. ${total.toFixed(2)}`;
+  document.getElementById('recibido-input').value = '';
+  document.getElementById('vuelto-display').textContent = 'Bs. 0.00';
+  updateFichaPreview(p);
+}
+
+function updateFichaPreview(p) {
+  document.getElementById('fp-num').textContent = String(p.id).padStart(3,'0');
+  const items = p.items.map(i =>
+    `<div class="ficha-item-line"><span>${i.qty}x ${i.nombre}</span><span>Bs.${(i.qty*i.precio).toFixed(0)}</span></div>`
+  ).join('');
+  document.getElementById('fp-items').innerHTML = items;
+  document.getElementById('fp-total').textContent = `Bs. ${totalPedido(p).toFixed(2)}`;
+}
+
+// ══════════════════════════════════════════
+//  MÉTODOS DE PAGO
+// ══════════════════════════════════════════
+function setMetodo(met) {
+  ['efectivo','qr','tarjeta'].forEach(m => {
+    document.getElementById('met-'+m).classList.toggle('active', m === met);
+  });
+  document.getElementById('efectivo-section').style.display = met === 'efectivo' ? 'block' : 'none';
+}
+
+function calcVuelto() {
+  if (!pedidoActual) return;
+  const total = totalPedido(pedidoActual);
+  const recibido = parseFloat(document.getElementById('recibido-input').value) || 0;
+  const vuelto = recibido - total;
+  document.getElementById('vuelto-display').textContent =
+    vuelto >= 0 ? `Bs. ${vuelto.toFixed(2)}` : '— insuficiente';
+  document.getElementById('vuelto-display').style.color = vuelto >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+function procesarCobro() {
+  if (!pedidoActual) { showToast('<i data-feather="alert-triangle"></i> Selecciona un pedido primero'); return; }
+  const total = totalPedido(pedidoActual);
+  const recibido = parseFloat(document.getElementById('recibido-input').value) || 0;
+  const isEfectivo = document.getElementById('met-efectivo').classList.contains('active');
+  if (isEfectivo && recibido < total) {
+    showToast('<i data-feather="alert-triangle"></i> Monto insuficiente'); return;
+  }
+  const vuelto = isEfectivo ? recibido - total : 0;
+  document.getElementById('cobro-ok-info').innerHTML =
+    `Pedido <b>#${pedidoActual.id}</b> · ${pedidoActual.mesa}<br>
+     Total: <b style="color:var(--orange)">Bs. ${total.toFixed(2)}</b>` +
+    (isEfectivo ? `<br>Vuelto: <b style="color:var(--green)">Bs. ${vuelto.toFixed(2)}</b>` : '');
+  openModal('modal-cobro-ok');
+  pedidos = pedidos.filter(p => p.id !== pedidoActual.id);
+  pedidoActual = null;
+  renderCola();
+  renderColaVisual();
+  document.getElementById('det-tbody').innerHTML = '';
+  document.getElementById('det-num').textContent = '#—';
+  document.getElementById('det-sub').innerHTML = 'Selecciona un pedido';
+  document.getElementById('pay-total').textContent = 'Bs. 0.00';
+}
+
+function printAndClose() {
+  closeModal('modal-cobro-ok');
+  showToast('<i data-feather="printer"></i> Comprobante enviado a impresora');
+}
+
+function markListo() {
+  if (!pedidoActual) return;
+  pedidoActual.estado = 'listo';
+  renderCola();
+  showToast(`<i data-feather="check"></i> Pedido #${pedidoActual.id} marcado como listo`);
+}
+
+function cancelarPedido() {
+  if (!pedidoActual) return;
+  if (!confirm(`¿Cancelar pedido #${pedidoActual.id}?`)) return;
+  pedidos = pedidos.filter(p => p.id !== pedidoActual.id);
+  pedidoActual = null;
+  renderCola();
+  renderColaVisual();
+  document.getElementById('det-tbody').innerHTML = '';
+  document.getElementById('det-num').textContent = '#—';
+  document.getElementById('det-sub').innerHTML = 'Selecciona un pedido';
+  showToast('<i data-feather="trash"></i> Pedido cancelado');
+}
+
+function printTicket() {
+  if (!pedidoActual) { showToast('<i data-feather="alert-triangle"></i> Selecciona un pedido'); return; }
+  showToast(`<i data-feather="printer"></i> Imprimiendo ficha #${pedidoActual.id}`);
+  const card = document.querySelector(`.cola-num-card[data-id="${pedidoActual.id}"]`);
+  if (card) { card.classList.add('impresa'); card.querySelector('.cola-num-status').textContent = 'Impresa'; }
+}
+
+function printAllTickets() {
+  showToast(`<i data-feather="printer"></i> Imprimiendo ${pedidos.length} fichas de la cola`);
+}
+
+// ══════════════════════════════════════════
+//  FICHAS / COLA VISUAL
+// ══════════════════════════════════════════
+function renderColaVisual() {
+  const grid = document.getElementById('cola-visual-grid');
+  grid.innerHTML = '';
+  document.getElementById('cola-total').textContent = pedidos.length;
+
+  pedidos.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'cola-num-card';
+    div.dataset.id = p.id;
+    div.innerHTML = `
+      <button class="llamar-btn" title="Llamar cliente" onclick="llamarCliente(${p.id})">📢</button>
+      <div class="cola-num">${String(p.id).padStart(3,'0')}</div>
+      <div>${p.mesa}</div>
+      <div class="cola-num-status">${p.estado}</div>
+    `;
+    div.onclick = () => {
+      selPedido(p);
+      showScreen('pedidos', document.querySelectorAll('.nav-btn')[0]);
+    };
+    grid.appendChild(div);
+  });
+}
+
+function llamarCliente(id) {
+  const card = document.querySelector(`.cola-num-card[data-id="${id}"]`);
+  if (card) { card.classList.toggle('llamada'); }
+  showToast(`<i data-feather="volume-2"></i> Llamando al turno #${String(id).padStart(3,'0')}`);
+}
+
+let nextFicha = 47;
+function emitirFicha() {
+  const nuevoPedido = {
+    id: nextFicha++,
+    mesa: 'Mostrador',
+    estado: 'nuevo',
+    hora: new Date().toLocaleTimeString('es-BO', {hour:'2-digit',minute:'2-digit'}),
+    items: [{ nombre: 'Pedido manual', qty: 1, precio: 0 }],
+  };
+  pedidos.push(nuevoPedido);
+  renderCola();
+  renderColaVisual();
+  updateFichaPreview(nuevoPedido);
+  showToast(`🎫 Ficha #${nuevoPedido.id} emitida`);
+}
+
+function resetNumerador() {
+  if (!confirm('¿Resetear numerador de fichas?')) return;
+  nextFicha = 1;
+  showToast('<i data-feather="refresh-ccw"></i> Numerador reiniciado');
+}
+
+// ══════════════════════════════════════════
+//  REPORTES
+// ══════════════════════════════════════════
+const periodoData = {
+  dia: {
+    ventas: 1284, pedidos: 34, ticket: 37.76, clientes: 34,
+    productos: [
+      { n: 'Salchipapa Md.', v: 42 },
+      { n: 'Salchipollo', v: 31 },
+      { n: 'Refresco 350ml', v: 28 },
+      { n: 'Papa Gde.', v: 19 },
+      { n: 'Salchipapa Gde.', v: 16 },
+      { n: 'Agua Mineral', v: 12 },
+    ],
+    horas: [0,0,2,5,8,18,32,29,38,42,38,21,14,8,3,2,1,0],
+    metodos: [
+      { n: 'Efectivo', ico: '💵', pct: 68, monto: 873, cls: 'efectivo' },
+      { n: 'QR / Transfer.', ico: '📱', pct: 22, monto: 282, cls: 'qr' },
+      { n: 'Tarjeta', ico: '💳', pct: 10, monto: 129, cls: 'tarjeta' },
+    ],
+  },
+  semana: {
+    ventas: 8950, pedidos: 238, ticket: 37.60, clientes: 238,
+    productos: [
+      { n: 'Salchipapa Md.', v: 290 },
+      { n: 'Salchipollo', v: 210 },
+      { n: 'Refresco 350ml', v: 195 },
+      { n: 'Papa Gde.', v: 140 },
+      { n: 'Salchipapa Gde.', v: 110 },
+      { n: 'Agua Mineral', v: 88 },
+    ],
+    horas: [0,0,3,10,18,80,200,190,260,290,250,140,90,50,20,10,4,0],
+    metodos: [
+      { n: 'Efectivo', ico: '💵', pct: 70, monto: 6265, cls: 'efectivo' },
+      { n: 'QR / Transfer.', ico: '📱', pct: 20, monto: 1790, cls: 'qr' },
+      { n: 'Tarjeta', ico: '💳', pct: 10, monto: 895, cls: 'tarjeta' },
+    ],
+  },
+  mes: {
+    ventas: 38600, pedidos: 1020, ticket: 37.84, clientes: 1020,
+    productos: [
+      { n: 'Salchipapa Md.', v: 1280 },
+      { n: 'Salchipollo', v: 890 },
+      { n: 'Refresco 350ml', v: 820 },
+      { n: 'Papa Gde.', v: 600 },
+      { n: 'Salchipapa Gde.', v: 480 },
+      { n: 'Agua Mineral', v: 370 },
+    ],
+    horas: [0,0,10,40,80,320,880,820,1100,1250,1080,600,400,210,90,44,16,0],
+    metodos: [
+      { n: 'Efectivo', ico: '💵', pct: 69, monto: 26634, cls: 'efectivo' },
+      { n: 'QR / Transfer.', ico: '📱', pct: 21, monto: 8106, cls: 'qr' },
+      { n: 'Tarjeta', ico: '💳', pct: 10, monto: 3860, cls: 'tarjeta' },
+    ],
+  },
+};
+
+let periodoActual = 'dia';
+
+function setPeriodo(p, btn) {
+  periodoActual = p;
+  document.querySelectorAll('.periodo-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReportes();
+}
+
+function renderReportes() {
+  const d = periodoData[periodoActual];
+  const kpis = [
+    { icon: '<i data-feather="dollar-sign"></i>', label: 'Ventas totales', value: `Bs. ${d.ventas.toLocaleString()}`, sub: periodoActual === 'dia' ? '+8% vs ayer' : '+12% vs anterior', dir: 'up' },
+    { icon: '<i data-feather="clipboard"></i>', label: 'Pedidos', value: d.pedidos, sub: periodoActual === 'dia' ? '8 pendientes' : 'Total procesados', dir: '' },
+    { icon: '<i data-feather="receipt"></i>', label: 'Ticket promedio', value: `Bs. ${d.ticket.toFixed(2)}`, sub: periodoActual === 'dia' ? '+Bs. 2.10 vs ayer' : 'Por pedido', dir: 'up' },
+    { icon: '<i data-feather="user"></i>', label: 'Clientes', value: d.clientes, sub: 'Únicos', dir: '' },
+  ];
+
+  const kpiGrid = document.getElementById('kpi-grid');
+  kpiGrid.innerHTML = kpis.map(k => `
+    <div class="stat-card">
+      <div class="stat-icon">${k.icon}</div>
+      <div class="stat-label">${k.label}</div>
+      <div class="stat-value">${k.value}</div>
+      <div class="stat-sub ${k.dir}">${k.sub}</div>
+    </div>
+  `).join('');
+
+  // Barras productos
+  const maxV = Math.max(...d.productos.map(p => p.v));
+  document.getElementById('bar-productos').innerHTML = d.productos.map(p => `
+    <div class="bar-item">
+      <div class="bar-label">${p.n}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(p.v/maxV*100).toFixed(0)}%"></div></div>
+      <div class="bar-val">${p.v}</div>
+    </div>
+  `).join('');
+
+  // Chart horas (6am–23pm)
+  const horas = d.horas;
+  const maxH = Math.max(...horas);
+  const labels = ['6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23'];
+  document.getElementById('chart-horas').innerHTML = labels.map((l,i) => `
+    <div class="hora-bar-wrap">
+      <div class="hora-bar" style="height:${maxH > 0 ? (horas[i]/maxH*64).toFixed(0) : 0}px"></div>
+      <div class="hora-label">${l}</div>
+    </div>
+  `).join('');
+
+  // Métodos
+  document.getElementById('metodos-list').innerHTML = d.metodos.map(m => `
+    <div class="metodo-row ${m.cls}">
+      <div class="metodo-info">
+        <div class="metodo-ico">${m.ico}</div>
+        <div>
+          <div class="metodo-nombre">${m.n}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${m.pct}% de ventas</div>
+        </div>
+      </div>
+      <div>
+        <span class="metodo-monto">Bs. ${m.monto.toLocaleString()}</span>
+        <span class="metodo-pct">${m.pct}%</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function exportCSV() {
+  const d = periodoData[periodoActual];
+  let csv = 'Producto,Cantidad\n' + d.productos.map(p => `${p.n},${p.v}`).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `reporte_${periodoActual}.csv`; a.click();
+  showToast('<i data-feather="download"></i> CSV exportado');
+}
+
+function printReporte() {
+  window.print();
+  showToast('<i data-feather="printer"></i> Enviando reporte a impresora');
+}
+
+// ══════════════════════════════════════════
+//  ARQUEO
+// ══════════════════════════════════════════
+function renderArqueo() {
+  const grid = document.getElementById('arqueo-billetes');
+  grid.innerHTML = '';
+  DENOMINACIONES.forEach(d => {
+    const div = document.createElement('div');
+    div.className = 'billete-card';
+    const label = d.valor >= 1 ? `Bs. ${d.valor}` : `${d.valor*100}¢`;
+    div.innerHTML = `
+      <div class="billete-icon ${d.tipo === 'moneda' ? 'moneda' : ''}">${label}</div>
+      <div class="billete-info">
+        <div class="billete-denom">${d.tipo === 'billete' ? 'Billete' : 'Moneda'} de ${label}</div>
+        <div class="billete-qty-wrap">
+          <button class="billete-qty-btn" onclick="changeQty(${d.valor},-1)">−</button>
+          <div class="billete-qty" id="qty-${d.valor.toString().replace('.','_')}">${arqueoQtys[d.valor]}</div>
+          <button class="billete-qty-btn" onclick="changeQty(${d.valor},1)">+</button>
+        </div>
+      </div>
+      <div class="billete-subtotal" id="sub-${d.valor.toString().replace('.','_')}">Bs. 0.00</div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function changeQty(valor, delta) {
+  arqueoQtys[valor] = Math.max(0, arqueoQtys[valor] + delta);
+  const key = valor.toString().replace('.','_');
+  document.getElementById('qty-'+key).textContent = arqueoQtys[valor];
+  document.getElementById('sub-'+key).textContent = `Bs. ${(arqueoQtys[valor]*valor).toFixed(2)}`;
+  updateArqueoTotal();
+}
+
+function updateArqueoTotal() {
+  let total = 0;
+  DENOMINACIONES.forEach(d => { total += arqueoQtys[d.valor] * d.valor; });
+  document.getElementById('arq-contado').textContent = `Bs. ${total.toFixed(2)}`;
+  const esperado = fondoInicial + 1284;
+  const dif = total - esperado;
+  const difEl = document.getElementById('arq-dif');
+  difEl.textContent = (dif >= 0 ? '+' : '') + `Bs. ${dif.toFixed(2)}`;
+  difEl.style.color = dif === 0 ? 'var(--green)' : dif > 0 ? 'var(--yellow)' : 'var(--red)';
+}
+
+function clearArqueo() {
+  DENOMINACIONES.forEach(d => { arqueoQtys[d.valor] = 0; });
+  renderArqueo();
+  updateArqueoTotal();
+  showToast('<i data-feather="refresh-ccw"></i> Conteo limpiado');
+}
+
+function saveFondo() {
+  const v = parseFloat(document.getElementById('fondo-input').value);
+  if (!isNaN(v) && v > 0) {
+    fondoInicial = v;
+    document.getElementById('arq-fondo').textContent = `Bs. ${v.toFixed(0)}`;
+    document.getElementById('arq-esperado').textContent = `Bs. ${(v+1284).toFixed(0)}`;
+    closeModal('modal-fondo');
+    showToast(`<i data-feather="coins"></i> Fondo inicial: Bs. ${v}`);
+  }
+}
+
+function cerrarArqueo() {
+  showToast('<i data-feather="lock"></i> Caja cerrada. Reporte generado.');
+}
+
+function printArqueo() {
+  showToast('<i data-feather="printer"></i> Imprimiendo arqueo de caja');
+}
+
+function addMovimiento(tipo) {
+  movTipo = tipo;
+  document.getElementById('mov-icon').textContent = tipo === 'ingreso' ? '➕' : '➖';
+  document.getElementById('mov-title').textContent = tipo === 'ingreso' ? 'Agregar ingreso' : 'Agregar egreso';
+  document.getElementById('mov-desc').value = '';
+  document.getElementById('mov-monto').value = '';
+  openModal('modal-movimiento');
+}
+
+function saveMovimiento() {
+  const desc = document.getElementById('mov-desc').value.trim();
+  const monto = parseFloat(document.getElementById('mov-monto').value);
+  if (!desc || isNaN(monto)) { showToast('⚠️ Completa todos los campos'); return; }
+  const item = { desc, monto };
+  const listId = movTipo === 'ingreso' ? 'lista-ingresos' : 'lista-egresos';
+  const color = movTipo === 'ingreso' ? 'var(--green)' : 'var(--red)';
+  const prefix = movTipo === 'ingreso' ? '+' : '-';
+  const list = document.getElementById(listId);
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg3);border-radius:8px;font-size:13px;';
+  div.innerHTML = `<span>${desc}</span><span style="color:${color};font-family:'DM Mono',monospace;font-weight:500;font-size:13px">${prefix}Bs. ${monto.toFixed(2)}</span>`;
+  list.appendChild(div);
+  closeModal('modal-movimiento');
+  showToast(`✅ ${movTipo === 'ingreso' ? 'Ingreso' : 'Egreso'} registrado`);
+}
+
+// ══════════════════════════════════════════
+//  THEME TOGGLE
+// ══════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  if (html.classList.contains('light')) {
+    html.classList.remove('light');
+    btn.innerHTML = '<i data-feather="moon"></i>';
+    btn.title = 'Modo día';
+  } else {
+    html.classList.add('light');
+    btn.innerHTML = '<i data-feather="sun"></i>';
+    btn.title = 'Modo noche';
+  }
+  feather.replace();
+}
+
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderCola();
+renderColaVisual();
+renderReportes();
+renderArqueo();
+if (pedidos.length > 0) selPedido(pedidos[0]);
+
+// Simular nuevo pedido cada 30 segundos
+setInterval(() => {
+  const id = nextFicha++;
+  const mesas = ['Mesa 01','Mesa 02','Mesa 04','Mesa 06','Mostrador'];
+  const itemsDemo = [
+    { nombre: 'Salchipapa Mediana', qty: 1 + Math.floor(Math.random()*3), precio: 28 },
+    { nombre: 'Refresco 350ml', qty: 1 + Math.floor(Math.random()*2), precio: 5 },
+  ];
+  const nuevo = {
+    id,
+    mesa: mesas[Math.floor(Math.random()*mesas.length)],
+    estado: 'nuevo',
+    hora: new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'}),
+    items: itemsDemo,
+  };
+  pedidos.unshift(nuevo);
+  renderCola();
+  renderColaVisual();
+  document.getElementById('notif-badge').textContent = parseInt(document.getElementById('notif-badge').textContent||0)+1;
+  showToast(`<i data-feather="plus"></i> Nuevo pedido #${id} de ${nuevo.mesa}`);
+}, 30000);
+
+feather.replace();
+</script>
+</body>
+</html>
